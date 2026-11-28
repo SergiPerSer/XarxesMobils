@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.hardware.Camera;
 import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.Message;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
@@ -55,7 +57,8 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             };
-
+    private Handler handlerNetworkExecutorResult;
+    private NetworkExecutor networkExecutor;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -67,12 +70,33 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        networkExecutor = new NetworkExecutor();
+        networkExecutor.start();
         if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA)
                 == PackageManager.PERMISSION_GRANTED) {
             startCameraPreview();
         } else {
             cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA);
         }
+        handlerNetworkExecutorResult = new Handler() {
+            @Override
+            public void handleMessage(Message msg) {
+                Log.d("handlerNetworkExecutorResult", (String) msg.obj);
+                if (msg != null) {
+                    if (msg.obj.equals("FORWARD")) {
+                        forward();
+                    } else if (msg.obj.equals("BACKWARD")) {
+                        backward();
+                    } else if (msg.obj.equals("LEFT")) {
+                        left();
+                    } else if (msg.obj.equals("RIGHT")) {
+                        right();
+                    } else if (msg.obj.equals("CAMERA")) {
+                        captureCamera();
+                    }
+                }
+            }
+        };
     }
 
     private void startCameraPreview() {

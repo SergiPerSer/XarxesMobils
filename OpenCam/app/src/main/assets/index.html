@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>TELEROBOT VERSION 2.0 5/12/2018</title>
+        <script>
+            function timedRefresh() {
+                const objectToBeRefreshed = document.getElementById("camerainput");
+                objectToBeRefreshed.src = objectToBeRefreshed.src.split("?")[0] + "?" + Math.random();
+                // Call timedRefresh() again after 1000 milliseconds.
+                setTimeout(timedRefresh, 1000);
+            }
+        </script>
+    </head>
+    <body onload="timedRefresh()">
+        <img src="camera.jpg" style="height: 50%;" id="camerainput" alt="Camera feed">
+        <a href="/forward">Forward</a><br>
+        <a href="/backward">Backward</a><br>
+        <a href="/left">Left</a><br>
+        <a href="/right">Right</a><br>
+        <a href="/stop">Stop</a><br>
+        <form name="input" action="message" method="get">
+            SHOW MESSAGE: <input type="text" name="text">
+            <input type="submit" value="Submit">
+        </form>
+    </body>
+</html>
