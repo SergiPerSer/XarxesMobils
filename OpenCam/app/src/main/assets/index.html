@@ -4,23 +4,72 @@
         <meta charset="UTF-8">
         <title>TELEROBOT VERSION 2.0 5/12/2018</title>
         <script>
+            let cameraEnabled = false;
+
             function timedRefresh() {
                 const objectToBeRefreshed = document.getElementById("camerainput");
-                objectToBeRefreshed.src = objectToBeRefreshed.src.split("?")[0] + "?" + Math.random();
-                // Call timedRefresh() again after 1000 milliseconds.
+                if (cameraEnabled) {
+                    objectToBeRefreshed.src = "/camera.jpg?" + Date.now();
+                }
                 setTimeout(timedRefresh, 1000);
             }
+
+            function updateStatus(text, connected) {
+                const status = document.getElementById("connectionStatus");
+                status.textContent = text;
+                status.style.color = connected ? "green" : "red";
+            }
+
+            async function refreshStatus() {
+                try {
+                    const response = await fetch("/status", { cache: "no-store" });
+                    if (!response.ok) throw new Error("offline");
+                    const state = await response.text();
+                    cameraEnabled = state.includes("camera:on");
+                    document.getElementById("camerainput").style.display = cameraEnabled ? "block" : "none";
+                    document.getElementById("cameraToggle").textContent = cameraEnabled
+                        ? "Desactivar cámara" : "Activar cámara";
+                    updateStatus("Conectado a la página por Wi-Fi · Cámara " + (cameraEnabled ? "activa" : "inactiva"), true);
+                } catch (error) {
+                    updateStatus("Sin conexión con la página web", false);
+                }
+            }
+
+            async function toggleCamera() {
+                const action = cameraEnabled ? "off" : "on";
+                try {
+                    const response = await fetch("/camera/" + action, { cache: "no-store" });
+                    if (!response.ok) throw new Error("No se pudo cambiar el estado de la cámara");
+                    await refreshStatus();
+                } catch (error) {
+                    updateStatus("No se pudo cambiar la cámara", false);
+                }
+            }
+
+            window.addEventListener("load", () => {
+                refreshStatus();
+                timedRefresh();
+                setInterval(refreshStatus, 3000);
+            });
         </script>
     </head>
-    <body onload="timedRefresh()">
-        <img src="camera.jpg" style="height: 50%;" id="camerainput" alt="Camera feed">
+    <body>
+        <p id="connectionStatus">Conectando con la página web…</p>
+        <button id="cameraToggle" type="button" onclick="toggleCamera()">Activar cámara</button>
+        <img
+            src="camera.jpg"
+            id="camerainput"
+            alt="Camera feed"
+            style="display: block; width: 960px; height: auto; margin: 24px auto; transform: rotate(90deg);">
         <a href="/forward">Forward</a><br>
         <a href="/backward">Backward</a><br>
         <a href="/left">Left</a><br>
         <a href="/right">Right</a><br>
+        <a href="/lateral-left">Lateral left</a><br>
+        <a href="/lateral-right">Lateral right</a><br>
         <a href="/stop">Stop</a><br>
-        <form name="input" action="message" method="get">
-            SHOW MESSAGE: <input type="text" name="text">
+        <form name="input" action="/message" method="get">
+            SHOW MESSAGE: <input type="text" name="text" maxlength="500">
             <input type="submit" value="Submit">
         </form>
     </body>

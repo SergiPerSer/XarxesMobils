@@ -1,6 +1,7 @@
 package com.example.opencam;
 
 import android.content.Context;
+import android.graphics.ImageFormat;
 import android.hardware.Camera;
 import android.util.Log;
 import android.view.SurfaceHolder;
@@ -13,6 +14,7 @@ public class CameraPreview extends SurfaceView implements
     private Camera mCamera;
     private Context mContext;
     private Camera.Size mPreviewSize;
+    private boolean cameraReleased;
 
     public CameraPreview(Context context, Camera camera) {
         super(context);
@@ -33,8 +35,26 @@ public class CameraPreview extends SurfaceView implements
     }
     @Override
     public void surfaceDestroyed(SurfaceHolder surfaceHolder) {
-        mCamera.stopPreview();
-        mCamera.release();
+        releaseCamera();
+    }
+
+    void releaseCamera() {
+        if (cameraReleased || mCamera == null) {
+            return;
+        }
+        cameraReleased = true;
+        try {
+            mCamera.setPreviewCallback(null);
+            mCamera.stopPreview();
+        } catch (RuntimeException e) {
+            Log.d("CameraPreview", "La vista previa ya estaba detenida", e);
+        }
+        try {
+            mCamera.release();
+        } catch (RuntimeException e) {
+            Log.e("CameraPreview", "No se pudo liberar la cámara", e);
+        }
+        NetworkExecutor.clearCameraFrame();
     }
     @Override
     public void surfaceChanged(SurfaceHolder surfaceHolder, int format, int width,
@@ -45,6 +65,9 @@ public class CameraPreview extends SurfaceView implements
             if (mPreviewSize != null) {
                 parameters.setPreviewSize(mPreviewSize.width, mPreviewSize.height);
                 requestLayout();
+            }
+            if (parameters.getSupportedPreviewFormats().contains(ImageFormat.NV21)) {
+                parameters.setPreviewFormat(ImageFormat.NV21);
             }
             mCamera.setDisplayOrientation(90);
             mCamera.setParameters(parameters);
